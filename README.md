@@ -9,8 +9,9 @@ worksheets, reprintable extra practice, a tracker, a certificate and an answer k
 |---|---|---|---|
 | 3rd | Multiplication Mastery — 4-week plan | [grade3/multiplication](grade3/multiplication/Multiplication_Mastery_Grade3.pdf) | 52 |
 | 3rd | Division Made Easy — learn it today + 10 days practice | [grade3/division](grade3/division/Division_Made_Easy_Grade3.pdf) | 37 |
+| 3rd | Ksheera's Holiday Workbook — reading comprehension, ×, ÷, factors & word problems (B&W) | [grade3/holiday_workbook](grade3/holiday_workbook/Ksheeras_Grade3_Holiday_Workbook.pdf) | 18 |
 | K | Rudhra's Word Workshop — reading 3-letter words | [kindergarten/cvc_words](kindergarten/cvc_words/Rudhras_Word_Workshop_3_Letter_Words.pdf) | 45 |
-| K | *(next)* Addition & subtraction | | |
+| K | Rudhra's Holiday Workbook — rhymes, name hunts, opposites, comparisons, + & − (B&W) | [kindergarten/holiday_workbook](kindergarten/holiday_workbook/Rudhras_Kindergarten_Holiday_Workbook.pdf) | 18 |
 
 ## Layout
 
@@ -30,6 +31,7 @@ Needs Python 3 and `reportlab` (`pip install reportlab`) plus the DejaVu Sans fo
 ```
 python3 build_all.py                       # every book
 python3 grade3/division/build.py           # one book
+KID_BW=1 python3 build_all.py              # pure black-and-white / coloring-book mode
 ```
 
 Problems use fixed random seeds, so a rebuild gives the same pages and the answer key always matches.

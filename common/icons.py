@@ -5,11 +5,14 @@ Words: the CVC picture words (cat, dog, bus, ...). Extras: vowel pictures (apple
 umbrella) and theme pictures (train, car, solar panel, bulb, toolbox, mouse).
 """
 import math
+import os
 
 from reportlab.lib import colors
 
-INK = colors.HexColor("#2b2b2b")
+BW = os.environ.get("KID_BW", "").lower() in ("1", "true", "yes")
+INK = colors.HexColor("#222222") if BW else colors.HexColor("#2b2b2b")
 WHT = colors.white
+_BW_ACCENT = colors.HexColor("#DCDCDC")
 YEL, ORG, RED = colors.HexColor("#FFD23F"), colors.HexColor("#F79A3E"), colors.HexColor("#E5484D")
 BLU, LBLU = colors.HexColor("#4C9BE8"), colors.HexColor("#CFE8FF")
 GRN, LGRN = colors.HexColor("#4CAF50"), colors.HexColor("#CDEFC4")
@@ -39,7 +42,16 @@ class Pen:
         return self.x + px * self.u, self.y + py * self.u
 
     def _style(self, fill, stroke=True, lw=None):
-        self.c.setFillColor(fill or WHT)
+        if BW:
+            if fill in (BLK, INK):
+                eff = INK
+            elif fill in (WHT, None):
+                eff = WHT
+            else:
+                eff = WHT if stroke else _BW_ACCENT
+            self.c.setFillColor(eff)
+        else:
+            self.c.setFillColor(fill or WHT)
         self.c.setStrokeColor(INK)
         self.c.setLineWidth(lw or self.lw)
         return 1 if stroke else 0
@@ -70,7 +82,7 @@ class Pen:
         self.c.drawPath(path, stroke=st, fill=1)
 
     def line(self, x1, y1, x2, y2, color=INK, lw=None):
-        self.c.setStrokeColor(color)
+        self.c.setStrokeColor((WHT if color == WHT else INK) if BW else color)
         self.c.setLineWidth((lw or 2.4) * self.u)
         self.c.setLineCap(1)
         self.c.line(*self.p(x1, y1), *self.p(x2, y2))
@@ -81,11 +93,11 @@ class Pen:
         path.moveTo(*self.p(*pts[0]))
         for i in range(1, len(pts), 3):
             path.curveTo(*self.p(*pts[i]), *self.p(*pts[i + 1]), *self.p(*pts[i + 2]))
-        self.c.setStrokeColor(color)
+        self.c.setStrokeColor((WHT if color == WHT else INK) if BW else color)
         self.c.setLineWidth((lw or 2.4) * self.u)
         self.c.setLineCap(1)
         if fill is not None:
-            self.c.setFillColor(fill)
+            self.c.setFillColor((WHT if fill not in (BLK, INK) else INK) if BW else fill)
             path.close()
         self.c.drawPath(path, stroke=1, fill=1 if fill is not None else 0)
         self.c.setLineCap(0)
@@ -415,7 +427,7 @@ def six(c, x, y, s):
     p.rect(-38, -38, 38, 38, WHT, 12)
     for dx in (-18, 18):
         for dy in (-20, 0, 20):
-            p.circle(dx, dy, 7, RED, stroke=False)
+            p.circle(dx, dy, 7, INK if BW else RED, stroke=False)
 
 
 # ---------------------------------------------------------------- short u
@@ -449,11 +461,14 @@ def cup(c, x, y, s):
     c.setStrokeColor(INK)
     c.setLineWidth(9 * p.u)
     c.circle(*p.p(26, 2), 13 * p.u, stroke=1, fill=0)
-    c.setStrokeColor(RED)
+    c.setStrokeColor(WHT if BW else RED)
     c.setLineWidth(5 * p.u)
     c.circle(*p.p(26, 2), 13 * p.u, stroke=1, fill=0)
     p.poly([(-28, 30), (28, 30), (20, -34), (-20, -34)], RED)
-    p.rect(-20, 18, 20, 22, WHT, stroke=False)
+    if BW:
+        p.line(-20, 20, 20, 20, INK, 1.5)
+    else:
+        p.rect(-20, 18, 20, 22, WHT, stroke=False)
 
 
 @icon("bug")
@@ -616,7 +631,7 @@ def ten(c, x, y, s):
     p.line(-46, 0, 46, 0, INK, 1.4)
     for i in range(5):
         for j in range(2):
-            p.circle(-36.8 + i * 18.4, -10 + j * 20, 6.5, BLU, stroke=False)
+            p.circle(-36.8 + i * 18.4, -10 + j * 20, 6.5, INK if BW else BLU, stroke=False)
 
 
 @icon("leg")
@@ -635,8 +650,9 @@ def apple(c, x, y, s):
     p.ellipse(6, 26, 30, 38, GRN)
     p.circle(-12, -4, 27, RED)
     p.circle(12, -4, 27, RED)
-    p.circle(-12, -4, 25, RED, stroke=False)
-    p.circle(-16, 6, 6, colors.HexColor("#F59A9D"), stroke=False)
+    p.circle(-12, -4, 25, WHT if BW else RED, stroke=False)
+    if not BW:
+        p.circle(-16, 6, 6, colors.HexColor("#F59A9D"), stroke=False)
 
 
 @icon("egg")
@@ -783,6 +799,101 @@ def mouse(c, x, y, s):
     p.line(0, 36, 0, 6)
     p.line(-22, 6, 22, 6)
     p.rect(-3, 14, 3, 28, GRY, 2)
+
+
+# ---------------------------------------------------------------- opposites, rhymes & comparisons
+@icon("moon")
+def moon(c, x, y, s):
+    p = Pen(c, x, y, s)
+    # Crescent moon + 3 little stars for NIGHT
+    path = c.beginPath()
+    cx, cy = p.p(-6, 0)
+    r1, r2 = 34 * p.u, 27 * p.u
+    for i in range(37):
+        a = math.radians(55 + i * 250 / 36)
+        (path.moveTo if i == 0 else path.lineTo)(cx + r1 * math.cos(a), cy + r1 * math.sin(a))
+    cx2, cy2 = p.p(10, 8)
+    for i in range(37):
+        a = math.radians(305 - i * 225 / 36)
+        path.lineTo(cx2 + r2 * math.cos(a), cy2 + r2 * math.sin(a))
+    path.close()
+    p._style(YEL)
+    c.drawPath(path, stroke=1, fill=1)
+    for sx, sy, sr in ((26, 24, 6), (36, -6, 5), (18, -26, 4.5)):
+        p.line(sx - sr, sy, sx + sr, sy, INK, 1.8)
+        p.line(sx, sy - sr, sx, sy + sr, INK, 1.8)
+
+
+@icon("snowflake")
+def snowflake(c, x, y, s):
+    p = Pen(c, x, y, s)
+    for k in range(6):
+        a = math.radians(k * 60)
+        ca, sa = math.cos(a), math.sin(a)
+        p.line(-40 * ca, -40 * sa, 40 * ca, 40 * sa, BLU, 2.6)
+        for d in (22, -22):
+            bx, by = d * ca, d * sa
+            sign = 1 if d > 0 else -1
+            for da in (45, -45):
+                ba = a + math.radians(da if sign > 0 else 180 + da)
+                p.line(bx, by, bx + 12 * math.cos(ba), by + 12 * math.sin(ba), BLU, 2.0)
+    p.circle(0, 0, 6, WHT)
+
+
+@icon("tree")
+def tree(c, x, y, s):
+    p = Pen(c, x, y, s)
+    p.rect(-7, -44, 7, -14, BRN, 2)
+    p.poly([(-38, -16), (38, -16), (0, 16)], GRN)
+    p.poly([(-30, 4), (30, 4), (0, 32)], GRN)
+    p.poly([(-20, 22), (20, 22), (0, 46)], GRN)
+
+
+@icon("happy")
+def happy(c, x, y, s):
+    p = Pen(c, x, y, s)
+    p.circle(0, 0, 36, YEL)
+    p.circle(-12, 8, 4, BLK, stroke=False)
+    p.circle(12, 8, 4, BLK, stroke=False)
+    p.curve([(-16, -6), (-8, -22), (8, -22), (16, -6)], INK, 2.8)
+
+
+@icon("sad")
+def sad(c, x, y, s):
+    p = Pen(c, x, y, s)
+    p.circle(0, 0, 36, LBLU)
+    p.circle(-12, 8, 4, BLK, stroke=False)
+    p.circle(12, 8, 4, BLK, stroke=False)
+    p.curve([(-16, -18), (-8, -6), (8, -6), (16, -18)], INK, 2.8)
+
+
+@icon("bun")
+def bun(c, x, y, s):
+    p = Pen(c, x, y, s)
+    p.rect(-36, -24, 36, -8, LBRN, 6)
+    p._style(LBRN)
+    path = c.beginPath()
+    path.moveTo(*p.p(-38, -6))
+    path.arcTo(*p.p(-38, -36), *p.p(38, 30), startAng=0, extent=180)
+    path.close()
+    c.drawPath(path, stroke=1, fill=1)
+    for dx, dy in ((-14, 14), (0, 18), (14, 14), (-6, 8), (8, 8)):
+        p.circle(dx, dy, 2, INK, stroke=False)
+
+
+@icon("run")
+def run(c, x, y, s):
+    p = Pen(c, x, y, s)
+    p.circle(14, 32, 11, SKIN)
+    p.line(10, 21, -2, -6, INK, 4.5)
+    p.line(6, 14, 26, 6, INK, 3.8)
+    p.line(6, 14, -18, 18, INK, 3.8)
+    p.line(-2, -6, 20, -24, INK, 4.2)
+    p.line(20, -24, 12, -40, INK, 4.2)
+    p.line(-2, -6, -22, -22, INK, 4.2)
+    p.line(-22, -22, -36, -14, INK, 4.2)
+    for yy in (10, -4, -18):
+        p.line(-44, yy, -28, yy, GRY, 2)
 
 
 def draw_icon(c, name, x, y, s):

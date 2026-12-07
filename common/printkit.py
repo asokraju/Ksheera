@@ -37,19 +37,25 @@ PAGE_W, PAGE_H = letter
 MARGIN = 36
 FW, FH = PAGE_W - 2 * MARGIN, PAGE_H - 2 * MARGIN
 
+BW = os.environ.get("KID_BW", "").lower() in ("1", "true", "yes")
 INK = colors.HexColor("#222222")
-GRAY = colors.HexColor("#8a8a8a")
+GRAY = colors.HexColor("#767676") if BW else colors.HexColor("#8a8a8a")
 WHITE = colors.white
-TH = {
-    1: (colors.HexColor("#E3F0FB"), colors.HexColor("#2F6FB3")),
-    2: (colors.HexColor("#E4F4E6"), colors.HexColor("#2E8540")),
-    3: (colors.HexColor("#FFEFDC"), colors.HexColor("#BF6206")),
-    4: (colors.HexColor("#EFE7FA"), colors.HexColor("#7040AD")),
-    "x": (colors.HexColor("#DFF3F3"), colors.HexColor("#1B7A7B")),
-    "t": (colors.HexColor("#FCE6E6"), colors.HexColor("#B32F2F")),
-}
+_BW_SHADE = colors.HexColor("#F4F4F4")
+TH = (
+    {k: (_BW_SHADE, INK) for k in (1, 2, 3, 4, "x", "t")}
+    if BW else {
+        1: (colors.HexColor("#E3F0FB"), colors.HexColor("#2F6FB3")),
+        2: (colors.HexColor("#E4F4E6"), colors.HexColor("#2E8540")),
+        3: (colors.HexColor("#FFEFDC"), colors.HexColor("#BF6206")),
+        4: (colors.HexColor("#EFE7FA"), colors.HexColor("#7040AD")),
+        "x": (colors.HexColor("#DFF3F3"), colors.HexColor("#1B7A7B")),
+        "t": (colors.HexColor("#FCE6E6"), colors.HexColor("#B32F2F")),
+    }
+)
 
-COOKIE, CHIP = colors.HexColor("#F3D9A4"), colors.HexColor("#8A5A1E")
+COOKIE = WHITE if BW else colors.HexColor("#F3D9A4")
+CHIP = INK if BW else colors.HexColor("#8A5A1E")
 
 BOX, CIRC = "<box>", "<circle>"
 KEY = []  # (title, [answers]) in book order
@@ -93,13 +99,13 @@ def write_line(c, x, y, x2, label=None, size=10.5):
 
 def header(c, W, H, theme, tag, title, instr=None):
     light, dark = theme
-    c.setLineWidth(1.5)
+    c.setLineWidth(1.6 if BW else 1.5)
     c.setStrokeColor(dark)
-    c.setFillColor(light)
+    c.setFillColor(WHITE if BW else light)
     c.roundRect(0, H - 56, W, 56, 10, stroke=1, fill=1)
     text(c, 14, H - 18, tag.upper(), 9.5, B, dark)
     text(c, 14, H - 45, title, 21, B)
-    text(c, W - 14, H - 45, "★", 22, B, dark, "r")
+    text(c, W - 14, H - 45, "☆" if BW else "★", 22, B, dark, "r")
     y = H - 80
     write_line(c, 0, y, 300, "Name:", 11)
     write_line(c, 330, y, W, "Date:", 11)
@@ -107,6 +113,19 @@ def header(c, W, H, theme, tag, title, instr=None):
     if instr:
         y = para(c, 0, y, instr, W, 11.5, leading=15)
     return y - 4
+
+
+def primary_line(c, x, y, x2, h=28):
+    """Kindergarten 3-line handwriting guide (top solid, middle dashed, bottom baseline)."""
+    c.setStrokeColor(GRAY)
+    c.setLineWidth(0.7)
+    c.line(x, y + h, x2, y + h)
+    c.setDash(3, 3)
+    c.line(x, y + h * 0.5, x2, y + h * 0.5)
+    c.setDash()
+    c.setStrokeColor(INK)
+    c.setLineWidth(1.0)
+    c.line(x, y, x2, y)
 
 
 def footer(c, W, total=None, timed=False):
@@ -218,8 +237,15 @@ def draw_groups(c, x, cy, w, g, n, theme, rmax=24):
 def draw_array(c, x, ytop, rows, cols, step, color, split=None, color2=None):
     for i in range(rows):
         for j in range(cols):
-            c.setFillColor(color2 if split is not None and j >= split else color)
-            c.circle(x + step * (j + 0.5), ytop - step * (i + 0.5), step * 0.32, stroke=0, fill=1)
+            second = split is not None and j >= split
+            if BW and second:
+                c.setFillColor(WHITE)
+                c.setStrokeColor(INK)
+                c.setLineWidth(1.2)
+                c.circle(x + step * (j + 0.5), ytop - step * (i + 0.5), step * 0.32, stroke=1, fill=1)
+            else:
+                c.setFillColor(color2 if second else color)
+                c.circle(x + step * (j + 0.5), ytop - step * (i + 0.5), step * 0.32, stroke=0, fill=1)
 
 
 def numberline(c, x, y, w, maxv, jumps, size, theme):
@@ -416,8 +442,14 @@ def star(c, cx, cy, r, color):
         x, y = cx + rr * math.cos(ang), cy + rr * math.sin(ang)
         (p.moveTo if i == 0 else p.lineTo)(x, y)
     p.close()
-    c.setFillColor(color)
-    c.drawPath(p, stroke=0, fill=1)
+    if BW:
+        c.setFillColor(WHITE)
+        c.setStrokeColor(INK)
+        c.setLineWidth(1.2)
+        c.drawPath(p, stroke=1, fill=1)
+    else:
+        c.setFillColor(color)
+        c.drawPath(p, stroke=0, fill=1)
 
 
 def cookie_rows(c, x, ytop, n, r=5.5, gap=15, per_row=10):

@@ -52,6 +52,10 @@ def tile(c, x, y, w, h, ch, theme, size=None, trace=False, blank=False, fill=WHI
     size = size or h * 0.68
     col = LGRAY if trace else (TH["t"][1] if ch in VOWELS else INK)
     text(c, x + w / 2, y + h / 2 - size * 0.33, ch, size, R, col, "c")
+    if BW and ch in VOWELS and not trace:
+        c.setStrokeColor(INK)
+        c.setLineWidth(1.5)
+        c.line(x + w * 0.26, y + 6, x + w * 0.74, y + 6)
 
 
 def k_header(c, W, H, theme, tag, title, grownup=None, icon_name=None):
